@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>WebXR Hand-Tracking Locomotion - Quest 3</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://unpkg.com/aframe-environment-component@1.3.5/dist/aframe-environment-component.min.js"></script>
+
+    <script>
+      AFRAME.registerComponent('hand-locomotion', {
+        schema: {
+          speed: { type: 'number', default: 0.05 },
+          hand: { type: 'string', default: 'left' }
+        },
+
+        init: function () {
+          this.isPinching = false;
+          this.direction = new THREE.Vector3();
+          this.rig = document.querySelector('#rig');
+          
+          // Listen for pinch gestures
+          this.el.addEventListener('pinchstarted', () => { this.isPinching = true; });
+          this.el.addEventListener('pinchend', () => { this.isPinching = false; });
+        },
+
+        tick: function (time, delta) {
+          if (!this.isPinching) return;
+
+          // 1. Get the rotation of the hand to determine direction
+          // We use the hand's world quaternion to move where the palm/finger points
+          const rotation = this.el.object3D.quaternion;
+          
+          // 2. Set forward vector (negative Z in A-Frame)
+          this.direction.set(0, 0, -1); 
+          this.direction.applyQuaternion(rotation);
+
+          // 3. Keep movement horizontal (optional: remove this to "fly" where you point)
+          this.direction.y = 0; 
+          this.direction.normalize();
+
+          // 4. Apply movement to the camera rig
+          this.rig.object3D.position.addScaledVector(this.direction, this.speed);
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <a-scene xrextras-gesture-detector>
+      
+      <a-assets>
+        </a-assets>
+
+      <a-entity environment="preset: contact; dressingAmount: 20; shadow: true;"></a-entity>
+
+      <a-entity id="rig" position="0 0 0">
+        <a-camera id="camera" look-controls position="0 1.6 0"></a-camera>
+        
+        <a-entity id="leftHand" 
+                  hand-tracking-controls="hand: left;" 
+                  hand-locomotion="speed: 0.08; hand: left">
+          <a-sphere radius="0.02" color="cyan" opacity="0.5"></a-sphere>
+        </a-entity>
+
+        <a-entity id="rightHand" 
+                  hand-tracking-controls="hand: right;">
+        </a-entity>
+      </a-entity>
+
+      <a-box position="-2 0.5 -5" color="#4CC3D9" shadow></a-box>
+      <a-sphere position="0 1.25 -7" radius="1.25" color="#EF2D5E" shadow></a-sphere>
+      <a-cylinder position="2 0.75 -5" radius="0.5" height="1.5" color="#FFC65D" shadow></a-cylinder>
+      <a-plane position="0 0 -4" rotation="-90 0 0" width="10" height="10" color="#7BC8A4"></a-plane>
+
+    </a-scene>
+  </body>
+</html>
